@@ -186,9 +186,23 @@ Démarrer PostgreSQL avec Docker Compose si aucun conteneur PostgreSQL adapté n
 docker compose up -d
 ```
 
+Initialiser le schéma de la base (tables, index et fonction `distance_m`) :
+
+```bash
+psql -h localhost -U etl -d metropole -f sql/fr_01_schema.sql
+```
+
+Le mot de passe demandé par `psql` est `etl` (ou définir `PGPASSWORD=etl` avant la commande). Sans client `psql` installé, la même commande passe par le conteneur Docker Compose, qui monte le dossier `sql/` en `/sql` :
+
+```bash
+docker compose exec postgres psql -U etl -d metropole -f /sql/fr_01_schema.sql
+```
+
 **Attention :** `sql/fr_01_schema.sql` contient des instructions `DROP TABLE`. Il ne doit être exécuté que pour initialiser une base neuve, jamais sur une base contenant déjà les données du projet.
 
 ## Commandes principales
+
+Les étapes s'exécutent depuis la racine du dépôt, dans l'ordre ci-dessous : chaque étape utilise les fichiers ou les tables produits par les précédentes.
 
 ### 1. Profilage et chargement des comptages
 
@@ -215,7 +229,15 @@ python -m collecte.openagenda_collector --start 2024-01 --end 2026-11 --out even
 
 Le collecteur utilise la pagination par curseur, des fenêtres mensuelles parallèles, des nouvelles tentatives en cas d'erreur et un mécanisme de reprise.
 
-### 3. Exécution du pipeline ETL
+### 3. Référentiel des lieux (BAN)
+
+```bash
+python -m collecte.referentiel_ban
+```
+
+Le script lit `evenements_bruts.jsonl`, géocode l'adresse de chaque lieu avec l'API de géocodage de la Géoplateforme (Base Adresse Nationale) et écrit `data/referentiel_ban.json`. Ce fichier est obligatoire pour l'étape suivante : le dossier `data/` n'étant pas versionné, il faut le régénérer après un clonage. Comptez quelques minutes : environ 1 100 lieux, avec une pause de 0,15 s entre deux requêtes.
+
+### 4. Exécution du pipeline ETL
 
 ```bash
 python -m etl.run_pipeline
@@ -235,15 +257,17 @@ Les journaux sont disponibles dans :
 logs/etl.log
 ```
 
-### 4. Tests
+### 5. Tests
 
 ```bash
 pytest -q
 ```
 
-### 5. Requêtes SQL
+`tests/test_clean_events.py` est le fichier de tests fourni par le kit, laissé intact. Les autres fichiers de `tests/` contiennent les tests ajoutés par le groupe.
 
-À exécuter après le chargement des données et l'initialisation du schéma :
+### 6. Requêtes SQL
+
+À exécuter après le chargement des comptages (étape 1) et le pipeline ETL (étape 4), dans cet ordre : `fr_03_indice.sql` utilise la vue matérialisée `mv_calendrier` et la vue `v_pannes` créées par `fr_02_requetes_metier.sql`.
 
 ```bash
 psql -h localhost -U etl -d metropole -f sql/fr_02_requetes_metier.sql
@@ -251,9 +275,9 @@ psql -h localhost -U etl -d metropole -f sql/q3_mesure.sql
 psql -h localhost -U etl -d metropole -f sql/fr_03_indice.sql
 ```
 
-Le script `q3_mesure.sql` sert à mesurer les performances de la requête Q3.
+Le script `q3_mesure.sql` sert à mesurer les performances de la requête Q3 ; il est facultatif pour le calcul de l'indice.
 
-### 6. Export et publication Hugging Face
+### 7. Export et publication Hugging Face
 
 Pour générer les fichiers Parquet sans les publier :
 
@@ -402,6 +426,7 @@ Ces résultats doivent être interprétés comme un indicateur de variation de l
 | Collecte, nettoyage et pipeline ETL | ChatGPT | Assistance à la conception, à l'explication, au débogage et à la rédaction du code, avec exécution et vérification des résultats par le membre du groupe |
 | Export Parquet et publication Hugging Face | ChatGPT | Assistance à la réalisation du script d'export et de publication, avec vérification des volumes et du dépôt publié |
 | Documentation et README | ChatGPT | Assistance à la rédaction et à la mise à jour de la documentation |
+| Relecture avant le rendu final | Claude Code | Réparation de l'encodage du README, ajout des commandes manquantes (schéma, référentiel BAN), ajout de `requests` aux dépendances, déplacement des tests du groupe hors du fichier de tests fourni |
 
 Les outils d'IA ont été utilisés comme assistance. Les choix techniques, les tests et les résultats doivent être compris et expliqués par les membres du groupe.
 
