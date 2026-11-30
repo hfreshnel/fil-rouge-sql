@@ -1,12 +1,16 @@
 {
-  "started_at": "2026-11-26T19:33:47.497133+00:00",
+  "started_at": "2026-11-30T21:46:12.825320+00:00",
   "status": "success",
   "collection_cleaning": {
     "entree": 6919,
     "sortie": 6186,
     "rejets": 733,
     "lieux_rapproches": 6186,
-    "sans_geoloc": 4
+    "sans_geoloc": 4,
+    "rejets_par_raison": {
+      "doublon_uid": 687,
+      "doublon_metier": 46
+    }
   },
   "quality": {
     "passed": true,
@@ -38,6 +42,6 @@
       }
     ]
   },
-  "duration_seconds": 1.54,
-  "finished_at": "2026-11-26T19:33:49.037255+00:00"
+  "duration_seconds": 7.98,
+  "finished_at": "2026-11-30T21:46:20.802282+00:00"
 }

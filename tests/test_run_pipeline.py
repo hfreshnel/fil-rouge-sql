@@ -75,6 +75,56 @@ def test_pipeline_success_without_database_load(tmp_path, monkeypatch):
     assert report["status"] == "success"
     assert report["collection_cleaning"]["entree"] == 1
 
+
+def test_rapport_compte_les_rejets_par_raison(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "referentiel_ban.json").write_text(
+        "[]", encoding="utf-8"
+    )
+
+    monkeypatch.setattr(sys, "argv", ["run_pipeline.py", "--no-load"])
+    monkeypatch.setattr(pipeline, "load_dotenv", lambda: None)
+    monkeypatch.setattr(pipeline, "configure_logging", lambda: None)
+    monkeypatch.setattr(pipeline, "load_jsonl", lambda path: [])
+    monkeypatch.setattr(
+        pipeline,
+        "run",
+        lambda events, ref: {
+            "events": [],
+            "rejected": [
+                {"uid": 1, "reason": "doublon_uid"},
+                {"uid": 2, "reason": "doublon_metier"},
+                {"uid": 3, "reason": "doublon_uid"},
+            ],
+            "stats": {"entree": 3, "sortie": 0, "rejets": 3},
+        },
+    )
+    monkeypatch.setattr(
+        pipeline,
+        "check_quality",
+        lambda events, rejected: {
+            "passed": True,
+            "metrics": {},
+            "errors": [],
+            "warnings": [],
+        },
+    )
+
+    pipeline.main()
+
+    report = json.loads(
+        (tmp_path / "run_report.json").read_text(encoding="utf-8")
+    )
+
+    # Les motifs sont comptés, du plus fréquent au plus rare
+    assert report["collection_cleaning"]["rejets_par_raison"] == {
+        "doublon_uid": 2,
+        "doublon_metier": 1,
+    }
+    assert report["collection_cleaning"]["rejets"] == 3
+
 def test_pipeline_fails_when_quality_check_fails(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
