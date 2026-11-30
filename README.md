@@ -249,7 +249,7 @@ Pour exécuter le pipeline sans chargement PostgreSQL :
 python -m etl.run_pipeline --no-load
 ```
 
-Le pipeline effectue le nettoyage, les contrôles qualité, l'enregistrement de la quarantaine et la génération de `run_report.json`.
+Le pipeline effectue le nettoyage, les contrôles qualité, l'enregistrement de la quarantaine et la génération de `run_report.json` (volumes, rejets par raison, résultats des contrôles qualité et durée du run).
 
 Les journaux sont disponibles dans :
 
@@ -279,23 +279,27 @@ Le script `q3_mesure.sql` sert à mesurer les performances de la requête Q3 ; i
 
 ### 7. Export et publication Hugging Face
 
-Pour générer les fichiers Parquet sans les publier :
+Pour générer les fichiers Parquet et la Dataset Card sans rien publier :
 
 ```bash
 python -m etl.publish_hub
 ```
 
-Pour actualiser les exports et publier le dataset :
+Les fichiers sont écrits dans `data/hub_export/`. La Dataset Card (`data/hub_export/README.md`) est générée à chaque export : métadonnées, jeu de données utilisé, méthode, limites, et chiffres calculés sur les fichiers exportés. L'option `--jeu` déclare le jeu utilisé en entrée : `en-ligne` (par défaut), `secours-reel` ou `synthetique`.
+
+Pour publier une nouvelle version (le jeton `HF_TOKEN` doit avoir les droits d'écriture sur le dépôt) :
 
 ```bash
-python -m etl.publish_hub --publish
+python -m etl.publish_hub --publish --tag v1.1
 ```
+
+Un tag de version n'est jamais déplacé : si le tag demandé existe déjà, le script s'arrête avant d'envoyer le moindre fichier. L'option `--repo` permet de publier vers un autre dépôt que celui du groupe.
 
 Le dépôt publié est accessible à l'adresse :
 
 https://huggingface.co/datasets/Axel229/fil-rouge-sql-metropole
 
-Version publiée : `v1.0`.
+Version publiée : `v1.0`. Sa Dataset Card a été rédigée avant que `publish_hub.py` ne la génère ; les versions suivantes embarqueront la card générée.
 
 ## Mode secours
 
@@ -349,7 +353,7 @@ Les règles de chargement sont détaillées dans [`docs/profilage.md`](docs/prof
 - Le statut est conservé dans `counts_hourly.status`.
 - Les coordonnées des compteurs sont décodées depuis le champ `location`.
 
-Le chargement réel a permis d'intégrer 35 compteurs et 1 059 766 mesures horaires.
+Le chargement réel a permis d'intégrer 35 compteurs et 1 059 766 mesures horaires. Le portail est mis à jour chaque jour : un nouveau téléchargement donne donc un volume un peu différent (1 058 106 mesures avec le téléchargement du 24/11/2026 décrit dans [`docs/profilage.md`](docs/profilage.md)).
 
 ### Requêtes métier et optimisation
 
@@ -377,6 +381,8 @@ Un indice NULL n'est donc jamais assimilé à une valeur égale à zéro.
 ## Résultats et limites de l'indice
 
 L'indice mesure l'évolution des passages enregistrés par les compteurs vélo situés à proximité des lieux d'événements. Il ne mesure ni le nombre de participants à un événement, ni la part des participants qui se déplacent à vélo.
+
+Les chiffres de cette section proviennent du chargement qui a servi à la publication `v1.0` sur Hugging Face (1 059 766 mesures horaires). Comme les comptages du portail s'enrichissent chaque jour, relancer le pipeline avec un autre téléchargement donne des valeurs légèrement différentes : avec celui du 24/11/2026, on obtient par exemple 1 403 événements avec au moins un indice au lieu de 1 414.
 
 ### Couverture des événements
 
@@ -426,7 +432,7 @@ Ces résultats doivent être interprétés comme un indicateur de variation de l
 | Collecte, nettoyage et pipeline ETL | ChatGPT | Assistance à la conception, à l'explication, au débogage et à la rédaction du code, avec exécution et vérification des résultats par le membre du groupe |
 | Export Parquet et publication Hugging Face | ChatGPT | Assistance à la réalisation du script d'export et de publication, avec vérification des volumes et du dépôt publié |
 | Documentation et README | ChatGPT | Assistance à la rédaction et à la mise à jour de la documentation |
-| Relecture avant le rendu final | Claude Code | Réparation de l'encodage du README, ajout des commandes manquantes (schéma, référentiel BAN), ajout de `requests` aux dépendances, déplacement des tests du groupe hors du fichier de tests fourni |
+| Relecture avant le rendu final | Claude Code | Réparation de l'encodage du README, ajout des commandes manquantes (schéma, référentiel BAN), ajout de `requests` aux dépendances, déplacement des tests du groupe hors du fichier de tests fourni, rejets par raison dans `run_report.json`, génération de la Dataset Card et protection des tags de version dans `publish_hub.py` |
 
 Les outils d'IA ont été utilisés comme assistance. Les choix techniques, les tests et les résultats doivent être compris et expliqués par les membres du groupe.
 
