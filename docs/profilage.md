@@ -4,7 +4,8 @@ Pour chaque source : anomalies constatées et règle explicite appliquée (rejet
 
 **Jeux utilisés**
 - Comptages vélo : **réel**, portail de la Métropole (`eco-counter-data`, téléchargé le 24/11/2026).
-- Événements et référentiel des lieux : **synthétique** du kit (`secours/synthetique/`, données fictives). Le collecteur OpenAgenda arrive en séance 4 ; ces chiffres seront à refaire sur le jeu réel.
+- Événements et référentiel des lieux : profilés d'abord sur le jeu **synthétique** du kit (données fictives), qui contient volontairement toutes les anomalies, pour fixer les règles avant la collecte. Les tableaux ci-dessous en reprennent les volumes.
+- Sur le **jeu réel** collecté (6 919 événements, 1 104 lieux), les mêmes règles s'appliquent ; les anomalies effectivement rencontrées sont résumées à la fin de chaque section.
 
 Commande : `python chargement/profilage.py` (ou `comptages`, `evenements`, `lieux` pour une seule source).
 
@@ -22,9 +23,9 @@ Commande : `python chargement/profilage.py` (ou `comptages`, `evenements`, `lieu
 | Pas de colonnes lat/lon : coordonnées dans `location`, en binaire WKB | 35 compteurs sur 35 ; ex. Eco 26 - Avenue Pasteur → (49.4431, 1.0781) | **Correction** : décodage de `location` en lat/lon au chargement. Les 35 se décodent et sont toutes dans la Métropole. |
 | `status` en deux formats mélangés (texte et liste JSON) | « Donnée brut » 1 039 010 (98,2 %) · « Donnée corrigée » 13 226 (1,25 %) · `["validated"]` 5 870 (0,55 %) | **Correction** : normalisation en 3 valeurs (`brut`, `corrige`, `valide`), conservées dans une colonne. |
 | Lignes marquées supprimées, sans comptage | 10 lignes (0,001 %) : `["deleted", "validated"]` × 9, `["modified", "deleted"]` × 1. Ce sont exactement les 10 comptages vides. | **Rejet** (quarantaine, raison « supprimée à la source »). |
-| Doublon (même compteur, même heure) | 1 cas : Eco 29 - Avenue Mont Riboudet, 30/03/2025 01:00 UTC, une ligne `deleted` vide et une ligne « Donnée corrigée » à 4 | **Correction** : une seule ligne par (compteur, heure), on garde la ligne non supprimée. Le chargement fourni **additionne** les lignes d'une même heure : à remplacer par un dédoublonnage. |
+| Doublon (même compteur, même heure) | 1 cas : Eco 29 - Avenue Mont Riboudet, 30/03/2025 01:00 UTC, une ligne `deleted` vide et une ligne « Donnée corrigée » à 4 | **Correction** : une seule ligne par (compteur, heure), on garde la ligne non supprimée. Le chargement du kit **additionnait** les lignes d'une même heure ; il a été remplacé par ce dédoublonnage. |
 | Heures manquantes (lignes absentes) | 9 712 heures (0,9 %) ; pire cas Eco 37 - Pont Boieldieu : 2 226 h (23,7 %), dont un trou de 87 jours | **Signalement** : heure à NULL dans le calendrier complet (Q1), jamais remplacée par 0. Une heure absente ne compte pas dans la référence de l'indice. |
-| Heure du passage à l'heure d'hiver absente pour tous les compteurs (trouvée en Q4) | Chaque année, 00:00 UTC la nuit du changement d'octobre (1ʳᵉ des deux « 2 h » de Paris) : 129 heures de 2022 à 2026 (19 à 33 compteurs à la fois), comprises dans les 9 712. La source semble agréger en heure locale, où cette heure n'apparaît qu'une fois. | **Signalement** : heure à NULL comme les autres heures manquantes. Elle coupe la panne d'Eco 22 en deux séries (1 710 h + 758 h) le 26/10/2025. |
+| Heure du passage à l'heure d'hiver absente pour tous les compteurs (trouvée en Q4) | Chaque année, 00:00 UTC la nuit du changement d'octobre (1ʳᵉ des deux « 2 h » de Paris) : 129 heures de 2022 à 2026 (19 à 33 compteurs à la fois), comprises dans les 9 712. La source agrège en heure de Paris, où cette heure n'apparaît qu'une fois. | **Signalement** : heure à NULL comme les autres heures manquantes. Elle coupe la panne d'Eco 22 en deux séries (1 710 h + 758 h) le 26/10/2025. |
 | Pannes probables : 24 h consécutives ou plus à 0 | 33 séries, 5 073 heures (0,5 %), 9 compteurs ; ex. Eco 22 - Rte de Paris à 0 du 15/08 au 25/10/2025 (1 710 h) | **Signalement** : période marquée en panne (Q4) et **exclue du calcul de l'indice**. |
 | Colonnes inutiles ou redondantes | `travel_mode` : une seule valeur (« Vélo ») · `annee` : 1er janvier de l'année (2022-01-01…) · `date_j` : toujours égale au jour de `date` en heure de Paris · `photourl` : 4 compteurs ont 2 photos | **Correction** : colonnes ignorées au chargement. |
 
@@ -55,7 +56,9 @@ Les 239 978 heures à 0 (22,7 %) sont surtout des heures de nuit. Seules les sé
 | Coordonnées hors de la Métropole | 63 (2,0 %) ; ex. Hangar 23 à (48.8566, 2.3522), c'est-à-dire Paris | **Correction** : coordonnées mises à NULL (pas de rejet), puis reprises du référentiel ou géocodées via la BAN. |
 | Lieu sans coordonnées | 158 (5,0 %) ; ex. Zénith de Rouen | **Correction** : coordonnées reprises du référentiel des lieux ou de la BAN. |
 | Même lieu saisi sous plusieurs noms | 22 noms différents ; ex. « Le 106 », « Le106 », « le 106 - SMAC », « Le 106 – Salle des Musiques Actuelles » | **Correction** : nom normalisé et rapprochement approximatif avec le référentiel (même ville). |
-| Événements annulés, complets ou reprogrammés | statut 6 annulé : 302 (9,6 %) · 5 complet : 294 · 2 reprogrammé : 260 · 1 programmé : 2 279 | **Signalement** : statut conservé ; les annulés sont exclus de l'indice (l'événement n'a pas eu lieu). ⚠ Le dictionnaire `STATUS` de `transform/clean_events.py` donne 5 = annulé, alors que la doc OpenAgenda donne 5 = complet et 6 = annulé : à vérifier et à corriger. |
+| Événements annulés, complets ou reprogrammés | statut 6 annulé : 302 (9,6 %) · 5 complet : 294 · 2 reprogrammé : 260 · 1 programmé : 2 279 | **Signalement** : statut conservé, libellé selon la documentation OpenAgenda (5 = complet, 6 = annulé) ; les annulés sont exclus de l'indice (l'événement n'a pas eu lieu). |
+
+**Jeu réel (6 919 événements)** : 687 copies exactes d'un même `uid` (un événement dont les dates couvrent plusieurs mois est renvoyé par chaque fenêtre mensuelle de la collecte), 46 doublons métier, 4 événements aux coordonnées hors de la Métropole, 10 annulés. Titres, dates et lieux sont complets. Ces volumes sont ceux de `run_report.json`.
 
 ## Référentiel des lieux
 
@@ -67,10 +70,8 @@ Les 239 978 heures à 0 (22,7 %) sont surtout des heures de nuit. Seules les sé
 
 Vérifié sans anomalie : aucun lieu sans nom, sans ville ou sans coordonnées ; aucune coordonnée hors de la Métropole ; aucun doublon.
 
-## Lovélo (bonus)
+**Jeu réel** : le référentiel est construit à partir des 1 104 lieux de l'agenda, dont les adresses sont géocodées avec la BAN (`collecte/referentiel_ban.py`). Résultat de la validation : 423 correspondances `valide` (score ≥ 0,90 et moins de 100 m des coordonnées OpenAgenda), 402 `a_verifier`, 279 `non_valide`. **Règle** : seules les coordonnées BAN `valide` servent à compléter une géolocalisation absente ou hors zone. 203 lieux partagent le nom normalisé et la ville d'un autre (même salle saisie plusieurs fois dans l'agenda) : **correction**, fusionnés en un seul lieu au chargement.
 
-Non profilé pour l'instant : le flux GBFS doit d'abord être collecté (`collecte/lovelo_collector.py`).
+## Lovélo
 
-| Anomalie | Exemple / volume | Règle (rejet · correction · signalement) |
-|---|---|---|
-| | | |
+Non intégré dans cette version (bonus non retenu), donc non profilé.

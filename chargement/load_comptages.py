@@ -1,7 +1,7 @@
 """Fil rouge — Chargement des comptages vélo horaires de la Métropole dans PostgreSQL.
 
 Source : jeu « eco-counter-data » du portail data.metropole-rouen-normandie.fr, exporté via l'API Explore v2.1.
-Secours hors connexion : --file secours/synthetique/eco-counter-data.csv (ou secours/reel/...)
+Hors connexion : --file avec une copie locale du jeu (CSV ou Parquet).
 
 Corrections appliquées d'après la fiche d'anomalies (docs/profilage.md) :
   - coordonnées : décodées depuis `location` (point WKB) quand il n'y a pas de colonnes lat/lon ;
@@ -32,7 +32,7 @@ from pathlib import Path
 
 import pandas as pd
 
-PORTAIL = os.getenv("PORTAIL_API", "https://data.metropole-rouen-normandie.fr/api/explore/v2.1/catalog/datasets")   # secours : API locale
+PORTAIL = os.getenv("PORTAIL_API", "https://data.metropole-rouen-normandie.fr/api/explore/v2.1/catalog/datasets")   # PORTAIL_API : API locale de secours si le portail est indisponible
 DSN = os.getenv("PG_DSN", "postgresql://etl:etl@localhost:5432/metropole")
 RACINE = Path(__file__).resolve().parent.parent
 QUARANTAINE = RACINE / "data" / "quarantaine" / "comptages_rejetes.csv"   # data/ est ignoré par git
@@ -261,7 +261,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--dataset", default="eco-counter-data")
     p.add_argument("--profile", action="store_true")
-    p.add_argument("--file", help="fichier local (CSV ; ou Parquet) au lieu du téléchargement, ex. secours/synthetique/eco-counter-data.csv")
+    p.add_argument("--file", help="fichier local (CSV ou Parquet) au lieu du téléchargement, ex. data/brut/eco-counter-data.parquet")
     for k in GUESS:
         p.add_argument(f"--col-{k}")
     a = p.parse_args()

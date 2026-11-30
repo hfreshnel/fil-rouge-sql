@@ -1,15 +1,13 @@
-"""Fil rouge — Profilage des sources (séance 1) : chiffre les anomalies à reporter dans docs/profilage.md.
+"""Fil rouge — Profilage des sources : chiffre les anomalies documentées dans docs/profilage.md.
 
 Le script ne modifie rien : il lit les sources et affiche, pour chacune, les volumes et les anomalies trouvées.
-À vous ensuite de choisir une règle par anomalie (rejet, correction ou signalement).
+La règle retenue pour chaque anomalie (rejet, correction ou signalement) est dans docs/profilage.md.
 
     python chargement/profilage.py                           # les trois sources
     python chargement/profilage.py comptages                 # portail Métropole (copie locale dans data/brut/)
-    python chargement/profilage.py comptages --comptages secours/synthetique/eco-counter-data.csv
-    python chargement/profilage.py evenements --evenements secours/reel/evenements_bruts.jsonl
-    python chargement/profilage.py lieux                     # + lieux de l'agenda absents du référentiel
-
-Par défaut, événements et lieux viennent de secours/reel/ si le dossier existe, sinon de secours/synthetique/.
+    python chargement/profilage.py comptages --comptages data/brut/eco-counter-data.parquet
+    python chargement/profilage.py evenements                # evenements_bruts.jsonl (collecte OpenAgenda)
+    python chargement/profilage.py lieux                     # data/referentiel_ban.json (collecte/referentiel_ban.py)
 """
 from __future__ import annotations
 
@@ -32,11 +30,10 @@ except ImportError:                     # python chargement/profilage.py
     from load_comptages import PORTAIL, coordonnees, guess
 
 RACINE = Path(__file__).resolve().parent.parent
-SECOURS = RACINE / "secours" / ("reel" if (RACINE / "secours" / "reel").exists() else "synthetique")
 CACHE = RACINE / "data" / "brut"                     # data/ est ignoré par git
 BBOX = {"lat": (49.20, 49.60), "lon": (0.70, 1.35)}  # emprise de la Métropole, la même que transform/clean_events.py
 UNE_HEURE = pd.Timedelta(hours=1)
-# Codes de statut OpenAgenda (d'après la doc développeur OpenAgenda : à vérifier et à citer dans profilage.md)
+# Codes de statut OpenAgenda (documentation développeur OpenAgenda)
 STATUTS_OA = {1: "programmé", 2: "reprogrammé", 3: "déplacé en ligne", 4: "reporté", 5: "complet", 6: "annulé"}
 TAG_RE = re.compile(r"<[^>]+>")
 ENTITE_RE = re.compile(r"&[#a-zA-Z0-9]+;")
@@ -276,7 +273,7 @@ def lire_evenements(chemin: Path) -> tuple[list[dict], int]:
 def profiler_evenements(evs: list[dict], illisibles: int, chemin: Path) -> None:
     titre(f"ÉVÉNEMENTS OPENAGENDA — {chemin.relative_to(RACINE) if chemin.is_relative_to(RACINE) else chemin}")
     if "synthetique" in str(chemin):
-        print("  ⚠ jeu SYNTHÉTIQUE : données fictives, à indiquer dans profilage.md")
+        print("  ⚠ jeu SYNTHÉTIQUE : données fictives")
     n = len(evs)
     print(f"  {n:,} événements (lignes)")
     ligne("ligne JSON illisible", illisibles)
@@ -403,13 +400,19 @@ def lire_lieux(chemin: Path) -> pd.DataFrame:
     choix = lambda *cands: next((cols[x] for x in cands if x in cols), None)
     out = pd.DataFrame({"name": df[choix("name", "nom", "libelle", "nom_equipement")],
                         "city": df[choix("city", "commune", "ville")] if choix("city", "commune", "ville") else None})
-    if choix("lat", "latitude") and choix("lon", "longitude"):
-        out["lat"] = pd.to_numeric(df[choix("lat", "latitude")], errors="coerce")
-        out["lon"] = pd.to_numeric(df[choix("lon", "longitude")], errors="coerce")
+    lat = choix("lat", "latitude", "openagenda_lat")
+    lon = choix("lon", "longitude", "openagenda_lon")
+    if lat and lon:
+        out["lat"] = pd.to_numeric(df[lat], errors="coerce")
+        out["lon"] = pd.to_numeric(df[lon], errors="coerce")
     else:
         pts = df[choix("geo_point_2d", "location", "coordonnees")].map(coordonnees)
         out["lat"] = pts.map(lambda p: p[0] if p else None)
         out["lon"] = pts.map(lambda p: p[1] if p else None)
+    # Référentiel BAN (collecte/referentiel_ban.py) : résultat de la validation du géocodage
+    if "ban_status" in df.columns:
+        out["ban_status"] = df["ban_status"]
+        out["distance_m"] = pd.to_numeric(df["distance_m"], errors="coerce")
     return out
 
 
@@ -424,6 +427,14 @@ def profiler_lieux(ref: pd.DataFrame, chemin: Path, evs: list[dict] | None) -> N
     ligne("coordonnées hors de la Métropole", len(hors), n, hors["name"].iloc[0] if len(hors) else None)
     cle = ref["name"].map(normaliser) + " | " + ref["city"].map(normaliser)
     ligne("doublons (même nom normalisé, même ville)", int(cle.duplicated().sum()), n)
+
+    if "ban_status" in ref.columns:
+        titre("Géocodage BAN des adresses (validation de collecte/referentiel_ban.py)")
+        for statut, k in ref["ban_status"].value_counts().items():
+            ligne(f"ban_status = {statut}", int(k), n)
+            mediane = ref.loc[ref["ban_status"] == statut, "distance_m"].median()
+            if pd.notna(mediane):
+                print(f"    distance médiane aux coordonnées OpenAgenda : {mediane:.0f} m")
 
     if evs:
         titre("Rapprochement exact agenda -> référentiel (nom normalisé + ville)")
@@ -449,8 +460,8 @@ if __name__ == "__main__":
     p.add_argument("--comptages", metavar="FICHIER", help="CSV ou Parquet local au lieu du portail")
     p.add_argument("--dataset", default="eco-counter-data", help="jeu du portail pour les comptages")
     p.add_argument("--rafraichir", action="store_true", help="retélécharger les comptages du portail")
-    p.add_argument("--evenements", type=Path, default=SECOURS / "evenements_bruts.jsonl", metavar="JSONL")
-    p.add_argument("--lieux", type=Path, default=SECOURS / "referentiel_lieux.json", metavar="JSON_OU_CSV")
+    p.add_argument("--evenements", type=Path, default=RACINE / "evenements_bruts.jsonl", metavar="JSONL")
+    p.add_argument("--lieux", type=Path, default=RACINE / "data" / "referentiel_ban.json", metavar="JSON_OU_CSV")
     a = p.parse_args()
     sources = a.sources or ["comptages", "evenements", "lieux"]
     if inconnues := set(sources) - {"comptages", "evenements", "lieux"}:

@@ -19,8 +19,8 @@ logs/
 evenements_bruts.jsonl
 quarantaine_evenements.jsonl
 
-# Jeu réel distribué sur clé USB (ne pas redistribuer)
-secours/reel/
+# API et jeux de secours du kit, à copier localement si une API est indisponible
+secours/
 
 # Éditeurs / OS
 .vscode/

@@ -3,12 +3,10 @@
 Projet de groupe — Données & pipelines SQL
 M1IADATA — Mastère 1 Expert en Intelligence Artificielle
 
-Énoncé et grille d'évaluation : [`enonce/`](enonce/).
-
 **Groupe :** 2
 **Membres :** Freshnel Houenou et Axel Soude
 **Restitution :** vendredi 27/11/2026
-**Rendu final :** vendredi 04/12/2026 à 23h59 (à confirmer)
+**Rendu final :** vendredi 04/12/2026 à 23h59
 
 **Dataset publié :** [Axel229/fil-rouge-sql-metropole](https://huggingface.co/datasets/Axel229/fil-rouge-sql-metropole) — [Version v1.0](https://huggingface.co/datasets/Axel229/fil-rouge-sql-metropole/tree/v1.0).
 
@@ -29,18 +27,14 @@ Cet indice ne représente pas un taux d'utilisation du vélo par les participant
 - [x] API OpenAgenda : événements, lieux et occurrences.
 - [x] Portail Open Data de la Métropole Rouen Normandie : comptages horaires Eco-counter.
 - [x] Base Adresse Nationale (BAN) : géolocalisation et rapprochement des lieux.
-- [ ] Données Lovélo GBFS : intégration facultative non réalisée dans cette version.
-- [ ] Jeu réel de secours (`secours/reel/`).
-- [ ] Jeu synthétique du kit (`secours/synthetique/`) — données fictives.
-
-Les données de secours ne sont utilisées qu'en cas d'indisponibilité des sources en ligne. La collecte réelle OpenAgenda ayant fonctionné, les données synthétiques n'ont pas été utilisées pour constituer le dataset publié.
+Jeu utilisé : **jeu réel**, collecté directement auprès des sources en ligne. Ni l'API locale de secours ni le jeu synthétique du kit n'ont servi à constituer les résultats et le dataset publié. Lovélo (bonus) n'a pas été intégré.
 
 ## Architecture du projet
 
 ```text
 collecte/
     openagenda_collector.py
-    lovelo_collector.py
+    referentiel_ban.py
 
 chargement/
     profilage.py
@@ -69,8 +63,6 @@ docs/
 data/
     données de référence et fichiers intermédiaires
 
-secours/
-    API locale de secours et jeu synthétique
 ```
 
 ### Flux de traitement
@@ -303,15 +295,7 @@ Version publiée : `v1.0`. Sa Dataset Card a été rédigée avant que `publish_
 
 ## Mode secours
 
-En cas d'indisponibilité des sources en ligne, le projet dispose d'une API locale et de données de secours.
-
-```bash
-python secours/serveur_api_local.py
-```
-
-Les paramètres de connexion à l'API locale sont documentés dans [`secours/README.md`](secours/README.md).
-
-Le jeu synthétique n'est pas utilisé lorsque les sources réelles sont disponibles. Il ne doit pas être mélangé au dataset réel publié.
+Si une API est indisponible, l'API locale de secours du kit (`secours/serveur_api_local.py`, non versionnée dans ce dépôt) remplace les sources sans modifier le code : décommenter `OA_API` et `PORTAIL_API` dans `.env` (voir `.env.example`). Indiquer alors le jeu utilisé avec l'option `--jeu` de `etl.publish_hub`.
 
 ## Choix argumentés
 
@@ -432,7 +416,7 @@ Ces résultats doivent être interprétés comme un indicateur de variation de l
 | Collecte, nettoyage et pipeline ETL | ChatGPT | Assistance à la conception, à l'explication, au débogage et à la rédaction du code, avec exécution et vérification des résultats par le membre du groupe |
 | Export Parquet et publication Hugging Face | ChatGPT | Assistance à la réalisation du script d'export et de publication, avec vérification des volumes et du dépôt publié |
 | Documentation et README | ChatGPT | Assistance à la rédaction et à la mise à jour de la documentation |
-| Relecture avant le rendu final | Claude Code | Réparation de l'encodage du README, ajout des commandes manquantes (schéma, référentiel BAN), ajout de `requests` aux dépendances, déplacement des tests du groupe hors du fichier de tests fourni, rejets par raison dans `run_report.json`, génération de la Dataset Card et protection des tags de version dans `publish_hub.py` |
+| Relecture avant le rendu final | Claude Code | Réparation de l'encodage du README, ajout des commandes manquantes (schéma, référentiel BAN), ajout de `requests` aux dépendances, déplacement des tests du groupe hors du fichier de tests fourni, rejets par raison dans `run_report.json`, génération de la Dataset Card et protection des tags de version dans `publish_hub.py`, nettoyage final du dépôt (fichiers hors livrables, commentaires du kit, formulations provisoires) |
 
 Les outils d'IA ont été utilisés comme assistance. Les choix techniques, les tests et les résultats doivent être compris et expliqués par les membres du groupe.
 
