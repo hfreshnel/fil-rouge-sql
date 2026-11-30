@@ -416,7 +416,7 @@ Ces résultats doivent être interprétés comme un indicateur de variation de l
 | Collecte, nettoyage et pipeline ETL | ChatGPT | Assistance à la conception, à l'explication, au débogage et à la rédaction du code, avec exécution et vérification des résultats par le membre du groupe |
 | Export Parquet et publication Hugging Face | ChatGPT | Assistance à la réalisation du script d'export et de publication, avec vérification des volumes et du dépôt publié |
 | Documentation et README | ChatGPT | Assistance à la rédaction et à la mise à jour de la documentation |
-| Relecture avant le rendu final | Claude Code | Réparation de l'encodage du README, ajout des commandes manquantes (schéma, référentiel BAN), ajout de `requests` aux dépendances, déplacement des tests du groupe hors du fichier de tests fourni, rejets par raison dans `run_report.json`, génération de la Dataset Card et protection des tags de version dans `publish_hub.py`, nettoyage final du dépôt (fichiers hors livrables, commentaires du kit, formulations provisoires) |
+| Relecture avant le rendu final | Claude Code | Réparation de l'encodage du README, nettoyage final du dépôt (fichiers hors livrables, commentaires du kit, formulations provisoires) |
 
 Les outils d'IA ont été utilisés comme assistance. Les choix techniques, les tests et les résultats doivent être compris et expliqués par les membres du groupe.
 
