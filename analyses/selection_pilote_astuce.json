@@ -1,0 +1,47 @@
+{
+  "dataset_id": 1,
+  "gtfs_version": "25903",
+  "source": "preselection_etape_12_02",
+  "candidats": [
+    {
+      "event_uid": 98686320,
+      "begin_ts": "2026-07-04T17:00:00+00:00",
+      "titre": "GROUP BERTHE : \"TRUST\" AUX BAKAYADES"
+    },
+    {
+      "event_uid": 19351965,
+      "begin_ts": "2026-03-22T09:00:00+00:00",
+      "titre": "L’Objet de Conversation"
+    },
+    {
+      "event_uid": 26672407,
+      "begin_ts": "2025-12-06T13:00:00+00:00",
+      "titre": "Fête des lumières"
+    },
+    {
+      "event_uid": 55119751,
+      "begin_ts": "2025-10-17T18:15:00+00:00",
+      "titre": "Tous à la piscine pour Octobre rose !"
+    },
+    {
+      "event_uid": 28163363,
+      "begin_ts": "2025-09-27T13:00:00+00:00",
+      "titre": "Terracité"
+    },
+    {
+      "event_uid": 88666232,
+      "begin_ts": "2025-09-20T12:00:00+00:00",
+      "titre": "Fête de la nature & des mobilités douces"
+    },
+    {
+      "event_uid": 53318825,
+      "begin_ts": "2025-06-26T07:00:00+00:00",
+      "titre": "Pour un numérique + responsable #2"
+    },
+    {
+      "event_uid": 23365097,
+      "begin_ts": "2025-05-16T16:00:00+00:00",
+      "titre": "Conférence sur la déportation"
+    }
+  ]
+}

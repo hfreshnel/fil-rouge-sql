@@ -26,3 +26,8 @@ secours/reel/
 .vscode/
 .idea/
 .DS_Store
+
+# Sauvegardes PostgreSQL et export genere
+backups/
+*.dump
+/metropole_schema.sql

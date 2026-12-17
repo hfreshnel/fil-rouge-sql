@@ -1,0 +1,17 @@
+modele_id,modele_vehicule,mode_transport,categorie,capacite_vehicule,capacite_assise,capacite_debout,admissible_depuis,nature_capacite,url_source
+GX137,Heuliez GX 137 L,BUS,MIDIBUS,84,17,67,2024-01-01,exemplaire_documente,https://www.tc-infos.fr/vehicule/18214
+C2,Mercedes Citaro C2,BUS,STANDARD,97,26,71,2024-01-01,exemplaire_documente,https://tc-infos.fr/vehicule/5529
+GX337,Heuliez GX 337 ELEC,BUS,STANDARD,84,25,59,2024-01-01,exemplaire_documente,https://www.tc-infos.fr/vehicule/49491
+ECITARO,Mercedes eCitaro,BUS,STANDARD,73,26,47,2024-01-01,exemplaire_documente,https://www.tc-infos.fr/vehicule/14197
+SCANIA,Scania Citywide LF,BUS,STANDARD,91,25,66,2024-01-01,exemplaire_documente,https://tc-infos.fr/vehicule/13859
+CREALIS,Irisbus Crealis Neo 18,BUS,ARTICULE,129,32,97,2024-01-01,exemplaire_documente,https://www.tc-infos.fr/vehicule/21819
+CITELIS18,Irisbus Citelis 18,BUS,ARTICULE,157,38,119,2024-01-01,exemplaire_documente,https://www.tc-infos.fr/vehicule/19244
+GX437,Heuliez GX 437 BHNS,BUS,ARTICULE,151,33,118,2024-01-01,exemplaire_documente,https://tc-infos.fr/vehicule/5965
+CITAROG,Mercedes Citaro G C2,BUS,ARTICULE,174,31,143,2024-01-01,exemplaire_documente,https://tc-infos.fr/vehicule/35791
+EBUSCO12,Ebusco 3.0 12 m,BUS,STANDARD,100,,,2025-06-01,maximum_constructeur,https://www.ebusco.com/electric-buses/ebusco-3-0/12m/
+EBUSCO18,Ebusco 3.0 18 m,BUS,ARTICULE,140,,,2025-10-01,maximum_constructeur,https://www.ebusco.com/electric-buses/ebusco-3-0/18m/
+CITADIS,Alstom Citadis 402,METRO,METRO,280,,,2024-01-01,constructeur_rouen,https://www.alstom.com/fr/press-releases-news/2011/3/de-nouvelles-rames-de-tramway-a-Rouen
+CROSSWAY,Irisbus Crossway LE City,BUS,INTERURBAIN,95,41,54,2024-01-01,exemplaire_documente,https://tc-infos.fr/vehicule/48248
+NAVETTE,Navette generique simulee,BUS,MINIBUS,8,,,2024-01-01,hypothese_poc,
+CAR,Autocar scolaire generique simule,BUS,AUTOCAR,55,,,2024-01-01,hypothese_poc,
+TAE_STD,Bus standard TAE generique simule,BUS,STANDARD,90,,,2024-01-01,hypothese_poc,

@@ -9,3 +9,9 @@ pyarrow==26.0.1
 pytest==9.2.0
 python-dotenv==1.2.4
 PyYAML==6.0.4
+
+# Collecte et traitement ASTUCE
+requests==2.34.2
+gtfs-realtime-bindings==3.0.0
+protobuf==7.37.0
+tzdata==2026.6
