@@ -1,18 +1,25 @@
-"""Fil rouge — Collecteur OpenAgenda À COMPLÉTER (créneau fil rouge de la séance 4). RENDU DE GROUPE.
+"""Fil rouge — Collecteur asynchrone des événements de l'agenda OpenAgenda de la Métropole.
 
-Objectif : récupérer tous les événements de l'agenda de la Métropole sur une période, en JSONL.
+Récupère tous les événements d'une période et les écrit en JSONL (un événement par ligne).
 
-Ce que vous savez de l'API (doc : https://developers.openagenda.com) :
-  - authentification : en-tête HTTP  key: <votre clé publique>  (compte OpenAgenda gratuit)
-  - GET /v2/agendas?slug[]=<slug>               -> {"agendas": [{"uid": ..., ...}]}
-  - GET /v2/agendas/{uid}/events?size=100&detailed=1&timings[gte]=...&timings[lte]=...
-        -> {"total": N, "events": [...], "after": [...]}
-  - page suivante : renvoyer les valeurs de "after" en paramètres répétés  after[]=v1&after[]=v2…
+API utilisée (https://developers.openagenda.com) :
+  - authentification par l'en-tête HTTP « key » (clé lue dans OA_KEY, fichier .env) ;
+  - GET /v2/agendas?slug[]=<slug>  : identifiant (uid) de l'agenda ;
+  - GET /v2/agendas/{uid}/events   : événements, 100 par page, filtrés sur la fenêtre de dates ;
+  - pagination par curseur : la réponse donne « after », renvoyé en paramètres répétés after[]=…
 
-Difficulté : la pagination par curseur est SÉQUENTIELLE. Comment paralléliser quand même ?
-Indice : découper la période en fenêtres (une par mois) collectées en parallèle, chacune avec son curseur.
+La pagination par curseur est séquentielle. Pour paralléliser, la période est découpée en fenêtres
+mensuelles, collectées en parallèle, chacune avec son propre curseur :
+  - concurrence limitée à 5 requêtes simultanées (Semaphore) ;
+  - nouvelles tentatives avec backoff exponentiel sur les erreurs réseau, 429 et 5xx (Retry-After respecté) ;
+  - écriture par lots de 500 dans un fichier par mois ;
+  - reprise : data/openagenda/checkpoint.json mémorise les mois terminés, qui ne sont pas recollectés.
+Les fichiers mensuels sont ensuite fusionnés dans le fichier de sortie.
 
-Réutilisez votre collecteur du TP3 : Semaphore, retries + backoff, file asyncio.Queue, écriture par lots.
+Un événement dont les dates couvrent plusieurs mois est renvoyé par chaque fenêtre concernée :
+ces copies sont retirées au nettoyage (transform/clean_events.py, rejet « doublon_uid »).
+
+    python -m collecte.openagenda_collector --start 2024-01 --end 2026-11 --out evenements_bruts.jsonl
 """
 from __future__ import annotations
 
@@ -28,7 +35,7 @@ from dotenv import load_dotenv
 import json
 from pathlib import Path
 
-API = os.getenv("OA_API", "https://api.openagenda.com/v2")   # secours : API locale, voir secours/README.md
+API = os.getenv("OA_API", "https://api.openagenda.com/v2")   # OA_API : API locale de secours si OpenAgenda est indisponible
 log = logging.getLogger("openagenda")
 
 

@@ -181,7 +181,7 @@ LEFT JOIN par_compteur p USING (event_uid, begin_ts);   -- garde les occurrences
 -- Choix :
 --  - Seuil de robustesse, pour le CLASSEMENT seulement (la vue R2 garde tout) : une mesure n'entre que si
 --    au moins 20 passages étaient attendus sur la fenêtre. Sous ce seuil, l'indice est surtout du bruit :
---    12 passages pour 4 attendus donnent 3,0. Sur le jeu synthétique, ce seuil écarte 3 % des mesures.
+--    12 passages pour 4 attendus donnent 3,0. Sur le jeu réel, ce seuil écarte 4,5 % des mesures (232 sur 5 127).
 --  - RANK() et pas ROW_NUMBER() : deux événements à égalité ont le même rang, et le suivant saute
 --    (1, 2, 2, 4). Le « top 10 » peut donc compter plus de 10 lignes en cas d'égalité au 10e rang.
 --    DENSE_RANK() ne sauterait pas de rang (1, 2, 2, 3).

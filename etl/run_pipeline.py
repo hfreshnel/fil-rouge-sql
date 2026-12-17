@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -87,7 +88,15 @@ def main() -> int:
                 len(quality["warnings"]),
             )
 
-        report["collection_cleaning"] = result["stats"]
+        # Volumes du nettoyage, complétés par le nombre de rejets par motif
+        # (doublon_uid, doublon_metier, dates_incoherentes...), du plus fréquent au plus rare.
+        rejets_par_raison = Counter(
+            row.get("reason", "inconnue") for row in rejected
+        )
+        report["collection_cleaning"] = {
+            **result["stats"],
+            "rejets_par_raison": dict(rejets_par_raison.most_common()),
+        }
         report["quality"] = quality
 
         save_jsonl("quarantaine_evenements.jsonl", rejected)

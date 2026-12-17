@@ -1,15 +1,17 @@
-"""Fil rouge — SQUELETTE À COMPLÉTER pour le nettoyage des événements OpenAgenda (créneau fil rouge de la séance 5).
+"""Fil rouge — Nettoyage des événements OpenAgenda et chargement dans PostgreSQL.
 
 Entrée  : événements bruts collectés (JSONL, un événement OpenAgenda par ligne).
 Sortie  : événements propres + occurrences + lieux normalisés ; lignes rejetées en quarantaine avec leur raison.
 
-Règles à implémenter (les tests de tests/test_clean_events.py sont la spécification) :
+Règles appliquées (spécifiées par tests/test_clean_events.py, détaillées dans docs/profilage.md) :
   - rejet : uid manquant, titre vide, aucune date, toutes les dates incohérentes (fin < début)
   - dédoublonnage : même uid -> on garde la version la plus récente (updatedAt) ;
                     uids différents mais même titre normalisé + même lieu + même première date -> doublon
   - nettoyage : HTML retiré des descriptions, espaces normalisés, mots-clés en minuscules sans doublons
-  - lieux : nom normalisé, rapprochement approximatif avec le référentiel des salles (même ville)
-  - géolocalisation hors de l'emprise de la Métropole -> mise à NULL (pas un rejet), à géocoder via la BAN
+  - lieux : rapprochement avec le référentiel BAN (data/referentiel_ban.json) par identifiant de lieu
+            OpenAgenda, sinon par nom normalisé et ville
+  - géolocalisation absente ou hors de l'emprise de la Métropole -> mise à NULL (pas un rejet), puis
+    complétée par les coordonnées BAN du lieu si leur correspondance est validée (ban_status = "valide")
 """
 from __future__ import annotations
 
@@ -27,8 +29,9 @@ PUNCT_RE = re.compile(r"[^a-z0-9 ]")
 STOP_WORDS = {"le", "la", "les", "l", "de", "du", "des", "d", "salle", "espace", "the"}
 # Emprise approximative de la Métropole Rouen Normandie
 BBOX = {"lat": (49.20, 49.60), "lon": (0.70, 1.35)}
-# Codes de statut OpenAgenda -> libellés internes (VÉRIFIER dans la doc développeur OpenAgenda)
-STATUS = {1: "programme", 2: "reporte", 3: "en_ligne", 4: "complet", 5: "annule", 6: "annule"}
+# Codes de statut OpenAgenda -> libellés internes (documentation développeur OpenAgenda).
+# Seuls les événements annulés sont exclus de l'indice (sql/fr_03_indice.sql).
+STATUS = {1: "programme", 2: "reprogramme", 3: "en_ligne", 4: "reporte", 5: "complet", 6: "annule"}
 
 
 # ---------- utilitaires ----------
